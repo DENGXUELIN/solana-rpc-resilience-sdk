@@ -34,7 +34,7 @@ Current local verification:
 
 Notes:
 - The bounty asks for web3.js v2. npm currently warns that @solana/web3.js@2 has moved to @solana/kit, so the SDK keeps a transport-oriented interface and includes a v2 compatibility test rather than depending on unstable high-level wallet APIs.
-- `npm audit` currently reports 3 moderate advisories through @solana/web3.js/jayson/uuid. `npm audit` says the fix path is @solana/web3.js 2.0.0, but the package is pinned to `@solana/web3.js@next` to satisfy the v2 compatibility requirement. No additional legacy wallet-adapter dependency is used.
+- The package is pinned to `@solana/web3.js@2.0.0`, and `npm audit` currently reports 0 vulnerabilities. No additional legacy wallet-adapter dependency is used.
 ```
 
 Do not submit this text until:
