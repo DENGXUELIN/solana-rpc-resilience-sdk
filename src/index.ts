@@ -4,7 +4,10 @@ export { StaticFeeEstimator, JsonFeeEstimator } from "./fee.js";
 export { createOpenTelemetryMetricsSink, InMemoryMetricsSink } from "./metrics.js";
 export { createJitoRelayStrategy } from "./relay.js";
 export { createSimulatedFetch } from "./simulation.js";
-export { createResilientWalletAdapter } from "./walletAdapter.js";
+export {
+  createResilientWalletAdapter,
+  createSolanaWalletAdapterBridge
+} from "./walletAdapter.js";
 export type {
   EndpointSnapshot,
   FeeEstimate,

@@ -19,7 +19,7 @@ The SDK focuses on the bounty's required surface:
 |---|---|
 | Public GitHub repo with source code | This local repository is ready to publish after user confirmation. |
 | `web3.js v2.0` compatibility verified with tests | `src/web3v2Compatibility.test.ts` imports `@solana/web3.js@next` and verifies transport-style RPC calls with v2 address helpers. |
-| Wallet adapter integration | `createResilientWalletAdapter()` wraps an existing wallet-like adapter and routes `sendTransaction()` through the resilient client. |
+| Wallet adapter integration | `createResilientWalletAdapter()` wraps generic wallets; `createSolanaWalletAdapterBridge()` supports the wallet-adapter signer shape without adding the old adapter dependency chain. |
 | Jito/MEV routing | `createJitoRelayStrategy()` sends base64 transactions to a Jito-style relay first and falls back to RPC on relay failure. |
 | Observability | `createOpenTelemetryMetricsSink()` records RPC request and transaction submission counters/histograms. |
 | Diagnostics CLI | `solana-rpc-doctor` checks RPC health and can emit JSON. |
@@ -43,7 +43,7 @@ Latest local verification:
 
 ```text
 npm run build   # passed
-npm test        # 5 files, 17 tests passed
+npm test        # 5 files, 18 tests passed
 npm run coverage
 ```
 
@@ -53,6 +53,7 @@ npm run coverage
 import {
   ResilientRpcClient,
   createResilientWalletAdapter,
+  createSolanaWalletAdapterBridge,
   createJitoRelayStrategy
 } from "@dengxuelin/solana-rpc-resilience-sdk";
 
@@ -68,6 +69,9 @@ const rpc = new ResilientRpcClient({
 
 const wallet = createResilientWalletAdapter(existingWallet, rpc);
 await wallet.sendTransaction(transaction);
+
+const solanaWallet = createSolanaWalletAdapterBridge(existingSolanaWalletAdapter, rpc);
+await solanaWallet.sendTransaction(transaction, undefined, { skipPreflight: true });
 ```
 
 ## Local Failure Simulation Demo
@@ -103,4 +107,6 @@ Transaction submission uses:
 2. recorded fallback metric if the relay fails
 3. RPC `sendTransaction` fallback with base64 serialization
 
-The package currently depends on `@solana/web3.js@next` to match the bounty wording. npm warns that `@solana/web3.js@2` has moved to `@solana/kit`, so the SDK's public API is transport-oriented and can be adapted to Kit without changing the resilience layer.
+The package currently depends on `@solana/web3.js@next` to match the bounty wording. npm warns that `@solana/web3.js@2` has moved to `@solana/kit`, so the SDK's public API is transport-oriented and can be adapted to Kit without changing the resilience layer. The wallet bridge uses the same signer shape as Solana wallet adapters without pulling the legacy adapter package into runtime dependencies.
+
+`npm audit` currently reports moderate advisories through the `@solana/web3.js` v2 compatibility package's legacy `jayson`/`uuid` chain. The SDK avoids adding the older wallet-adapter dependency chain, keeps all RPC traffic injectable, and documents the migration path to Kit.

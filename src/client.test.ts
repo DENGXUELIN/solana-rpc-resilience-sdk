@@ -4,7 +4,10 @@ import { JsonFeeEstimator, StaticFeeEstimator } from "./fee.js";
 import { createOpenTelemetryMetricsSink, InMemoryMetricsSink } from "./metrics.js";
 import { createJitoRelayStrategy } from "./relay.js";
 import { createSimulatedFetch } from "./simulation.js";
-import { createResilientWalletAdapter } from "./walletAdapter.js";
+import {
+  createResilientWalletAdapter,
+  createSolanaWalletAdapterBridge
+} from "./walletAdapter.js";
 import type { FetchLike } from "./types.js";
 
 describe("ResilientRpcClient", () => {
@@ -243,6 +246,31 @@ describe("ResilientRpcClient", () => {
       "wallet-signature"
     );
     expect(wallet.publicKey).toBe("wallet-public-key");
+    expect(signTransaction).toHaveBeenCalledOnce();
+  });
+
+  it("bridges a Solana wallet-adapter-style signer", async () => {
+    const client = new ResilientRpcClient({
+      endpoints: [{ url: "https://rpc.example" }],
+      fetch: createSimulatedFetch({
+        "https://rpc.example": { result: "adapter-signature" }
+      }),
+      retry: { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 1 }
+    });
+    const signTransaction = vi.fn(async (transaction: FakeTransaction) => transaction);
+    const wallet = createSolanaWalletAdapterBridge(
+      {
+        publicKey: null,
+        signTransaction
+      },
+      client
+    );
+
+    await expect(
+      wallet.sendTransaction(new FakeTransaction([10, 11, 12]), undefined, {
+        skipPreflight: true
+      })
+    ).resolves.toBe("adapter-signature");
     expect(signTransaction).toHaveBeenCalledOnce();
   });
 });

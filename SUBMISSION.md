@@ -16,7 +16,7 @@ What is included:
 - Relay-first transaction submission through a Jito-style sendTransaction relay, with automatic RPC fallback.
 - Pluggable dynamic fee estimators.
 - OpenTelemetry-compatible metrics sink for RPC latency/failure and transaction route telemetry.
-- Wallet adapter wrapper exposing resilient sendTransaction while preserving the existing wallet shape.
+- Generic wallet wrapper plus wallet-adapter-compatible signer bridge exposing resilient sendTransaction while preserving the existing wallet shape.
 - Diagnostics CLI: solana-rpc-doctor.
 - Local network simulation helpers covering endpoint failure, latency, and rate limiting.
 - GitHub Actions CI for build, tests, and coverage.
@@ -29,11 +29,12 @@ Verification:
 
 Current local verification:
 - 5 test files
-- 17 tests
+- 18 tests
 - Coverage above the 90% requirement for statements, functions, and lines; branch coverage meets the configured 85% threshold and is reported separately.
 
 Notes:
 - The bounty asks for web3.js v2. npm currently warns that @solana/web3.js@2 has moved to @solana/kit, so the SDK keeps a transport-oriented interface and includes a v2 compatibility test rather than depending on unstable high-level wallet APIs.
+- `npm audit` currently reports 3 moderate advisories through @solana/web3.js/jayson/uuid. `npm audit` says the fix path is @solana/web3.js 2.0.0, but the package is pinned to `@solana/web3.js@next` to satisfy the v2 compatibility requirement. No additional legacy wallet-adapter dependency is used.
 ```
 
 Do not submit this text until:
