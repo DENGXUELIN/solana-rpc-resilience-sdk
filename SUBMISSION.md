@@ -1,0 +1,43 @@
+# Superteam Submission Draft
+
+Listing: `Build SDK that improves RPC and transaction reliability for Solana dApps`
+
+Draft text for user review before any public submission:
+
+```text
+I built a TypeScript Solana RPC resilience SDK focused on production dApp transaction reliability.
+
+Repository:
+<PUBLIC_GITHUB_REPO_URL>
+
+What is included:
+- web3.js v2-compatible transport-style RPC client and compatibility test using @solana/web3.js@2.
+- Weighted endpoint pool with health scoring, latency tracking, inflight caps, retry, timeout, failover, and 429/rate-limit handling.
+- Relay-first transaction submission through a Jito-style sendTransaction relay, with automatic RPC fallback.
+- Pluggable dynamic fee estimators.
+- OpenTelemetry-compatible metrics sink for RPC latency/failure and transaction route telemetry.
+- Wallet adapter wrapper exposing resilient sendTransaction while preserving the existing wallet shape.
+- Diagnostics CLI: solana-rpc-doctor.
+- Local network simulation helpers covering endpoint failure, latency, and rate limiting.
+- GitHub Actions CI for build, tests, and coverage.
+
+Verification:
+- npm ci
+- npm run build
+- npm test
+- npm run coverage
+
+Current local verification:
+- 5 test files
+- 17 tests
+- Coverage above the 90% requirement for statements, functions, and lines; branch coverage meets the configured 85% threshold and is reported separately.
+
+Notes:
+- The bounty asks for web3.js v2. npm currently warns that @solana/web3.js@2 has moved to @solana/kit, so the SDK keeps a transport-oriented interface and includes a v2 compatibility test rather than depending on unstable high-level wallet APIs.
+```
+
+Do not submit this text until:
+
+- The user confirms final submission.
+- A public GitHub repository URL is available.
+- Superteam login/wallet requirements are handled by the user.

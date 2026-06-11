@@ -1,0 +1,36 @@
+{
+  "name": "@dengxuelin/solana-rpc-resilience-sdk",
+  "version": "0.1.0",
+  "description": "A Solana RPC and transaction reliability SDK prototype for the Superteam Earn RPC reliability bounty.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "solana-rpc-doctor": "./dist/cli/doctor.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "demo": "npm run build && node examples/local-failover-demo.mjs",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.9.1",
+    "@solana/web3.js": "next"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@vitest/coverage-v8": "^4.1.8",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.8"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
