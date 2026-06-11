@@ -6,7 +6,8 @@ import type {
   ResilientRpcClientOptions,
   RetryPolicy,
   RpcRequestBody,
-  RpcResponseBody
+  RpcResponseBody,
+  TransactionStatus
 } from "./types.js";
 
 const DEFAULT_RETRY: RetryPolicy = {
@@ -155,6 +156,42 @@ export class ResilientRpcClient {
 
   async estimateFee(): Promise<FeeEstimate> {
     return this.feeEstimator.estimateFee();
+  }
+
+  async getTransactionStatus(signature: string): Promise<TransactionStatus> {
+    const response = await this.rpc<{
+      value: Array<{
+        confirmationStatus?: "processed" | "confirmed" | "finalized";
+        slot?: number;
+        confirmations?: number | null;
+        err?: unknown;
+      } | null>;
+    }>("getSignatureStatuses", [[signature], { searchTransactionHistory: true }]);
+
+    const status = response.value[0];
+    if (!status) {
+      return { signature, status: "missing" };
+    }
+
+    const transactionStatus: TransactionStatus = {
+      signature,
+      status: "found"
+    };
+
+    if (status.confirmationStatus) {
+      transactionStatus.confirmationStatus = status.confirmationStatus;
+    }
+    if (status.slot !== undefined) {
+      transactionStatus.slot = status.slot;
+    }
+    if (status.confirmations !== undefined) {
+      transactionStatus.confirmations = status.confirmations;
+    }
+    if (status.err !== undefined) {
+      transactionStatus.err = status.err;
+    }
+
+    return transactionStatus;
   }
 
   snapshots(): EndpointSnapshot[] {

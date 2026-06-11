@@ -17,7 +17,7 @@ What is included:
 - Pluggable dynamic fee estimators.
 - OpenTelemetry-compatible metrics sink for RPC latency/failure and transaction route telemetry.
 - Generic wallet wrapper plus wallet-adapter-compatible signer bridge exposing resilient sendTransaction while preserving the existing wallet shape.
-- Diagnostics CLI: solana-rpc-doctor.
+- Diagnostics CLI: solana-rpc-doctor for RPC health, fee estimates, and optional transaction status lookup.
 - Local network simulation helpers covering endpoint failure, latency, and rate limiting.
 - GitHub Actions CI for build, tests, and coverage.
 
@@ -29,7 +29,7 @@ Verification:
 
 Current local verification:
 - 5 test files
-- 18 tests
+- 21 tests
 - Coverage above the 90% requirement for statements, functions, and lines; branch coverage meets the configured 85% threshold and is reported separately.
 
 Notes:

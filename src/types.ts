@@ -52,6 +52,15 @@ export type RelaySendResult = {
   relayName: string;
 };
 
+export type TransactionStatus = {
+  signature: string;
+  status: "found" | "missing";
+  confirmationStatus?: "processed" | "confirmed" | "finalized";
+  slot?: number;
+  confirmations?: number | null;
+  err?: unknown;
+};
+
 export type RelayStrategy = {
   name: string;
   sendRawTransaction(rawTransaction: Uint8Array): Promise<RelaySendResult>;

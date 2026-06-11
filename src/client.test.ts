@@ -175,6 +175,82 @@ describe("ResilientRpcClient", () => {
     );
   });
 
+  it("reports transaction status through the resilient RPC path", async () => {
+    const signature = "5JstatusSignature";
+    const client = new ResilientRpcClient({
+      endpoints: [{ url: "https://rpc.example" }],
+      fetch: createSimulatedFetch({
+        "https://rpc.example": {
+          result: {
+            value: [
+              {
+                confirmationStatus: "confirmed",
+                confirmations: 1,
+                err: null,
+                slot: 123
+              }
+            ]
+          }
+        }
+      }),
+      retry: { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 1 }
+    });
+
+    await expect(client.getTransactionStatus(signature)).resolves.toEqual({
+      signature,
+      status: "found",
+      confirmationStatus: "confirmed",
+      confirmations: 1,
+      err: null,
+      slot: 123
+    });
+  });
+
+  it("reports missing transaction status", async () => {
+    const signature = "5JmissingSignature";
+    const client = new ResilientRpcClient({
+      endpoints: [{ url: "https://rpc.example" }],
+      fetch: createSimulatedFetch({
+        "https://rpc.example": {
+          result: {
+            value: [null]
+          }
+        }
+      }),
+      retry: { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 1 }
+    });
+
+    await expect(client.getTransactionStatus(signature)).resolves.toEqual({
+      signature,
+      status: "missing"
+    });
+  });
+
+  it("reports sparse transaction status without undefined optional fields", async () => {
+    const signature = "5JsparseSignature";
+    const client = new ResilientRpcClient({
+      endpoints: [{ url: "https://rpc.example" }],
+      fetch: createSimulatedFetch({
+        "https://rpc.example": {
+          result: {
+            value: [
+              {
+                confirmations: null
+              }
+            ]
+          }
+        }
+      }),
+      retry: { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 1 }
+    });
+
+    await expect(client.getTransactionStatus(signature)).resolves.toEqual({
+      signature,
+      status: "found",
+      confirmations: null
+    });
+  });
+
   it("records request timeouts", async () => {
     const metrics = new InMemoryMetricsSink();
     const client = new ResilientRpcClient({

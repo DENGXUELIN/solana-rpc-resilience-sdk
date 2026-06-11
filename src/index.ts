@@ -19,5 +19,6 @@ export type {
   RpcEndpointConfig,
   RpcMetricsSink,
   SerializableTransaction,
+  TransactionStatus,
   WalletLike
 } from "./types.js";

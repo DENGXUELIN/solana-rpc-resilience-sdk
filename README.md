@@ -22,7 +22,7 @@ The SDK focuses on the bounty's required surface:
 | Wallet adapter integration | `createResilientWalletAdapter()` wraps generic wallets; `createSolanaWalletAdapterBridge()` supports the wallet-adapter signer shape without adding the old adapter dependency chain. |
 | Jito/MEV routing | `createJitoRelayStrategy()` sends base64 transactions to a Jito-style relay first and falls back to RPC on relay failure. |
 | Observability | `createOpenTelemetryMetricsSink()` records RPC request and transaction submission counters/histograms. |
-| Diagnostics CLI | `solana-rpc-doctor` checks RPC health and can emit JSON. |
+| Diagnostics CLI | `solana-rpc-doctor` checks RPC health, fee estimates, and optional transaction status, and can emit JSON. |
 | 90%+ test coverage | `npm run coverage` enforces global thresholds and uses network simulation tests. |
 
 ## Install
@@ -43,7 +43,7 @@ Latest local verification:
 
 ```text
 npm run build   # passed
-npm test        # 5 files, 18 tests passed
+npm test        # 5 files, 21 tests passed
 npm run coverage
 ```
 
@@ -87,6 +87,7 @@ The demo uses simulated endpoints. It forces the primary RPC to fail first, rout
 ```bash
 npm run build
 node dist/cli/doctor.js --endpoint https://api.devnet.solana.com --json
+node dist/cli/doctor.js --endpoint https://api.devnet.solana.com --signature <tx-signature> --json
 ```
 
 ## Design Notes
@@ -106,6 +107,8 @@ Transaction submission uses:
 1. relay-first send for MEV-aware routing
 2. recorded fallback metric if the relay fails
 3. RPC `sendTransaction` fallback with base64 serialization
+
+Transaction diagnostics use `getSignatureStatuses` through the same resilient endpoint pool, so the CLI can report whether a submitted signature is missing, processed, confirmed, or finalized while still benefiting from failover and request metrics.
 
 The package pins `@solana/web3.js@2.0.0` to match the bounty wording. npm warns that `@solana/web3.js@2` has moved to `@solana/kit`, so the SDK's public API is transport-oriented and can be adapted to Kit without changing the resilience layer. The wallet bridge uses the same signer shape as Solana wallet adapters without pulling the legacy adapter package into runtime dependencies.
 
