@@ -8,6 +8,7 @@ The SDK focuses on the bounty's required surface:
 - RPC health scoring, failover, retry, timeout, and rate-limit avoidance
 - MEV/Jito relay-first transaction submission with RPC fallback
 - dynamic fee estimation through pluggable providers
+- send-and-confirm flow with configurable commitment polling
 - wallet-adapter integration
 - OpenTelemetry-compatible metric hooks
 - diagnostics CLI
@@ -21,6 +22,7 @@ The SDK focuses on the bounty's required surface:
 | `web3.js v2.0` compatibility verified with tests | `src/web3v2Compatibility.test.ts` imports `@solana/web3.js@2.0.0` and verifies transport-style RPC calls with v2 address helpers. |
 | Wallet adapter integration | `createResilientWalletAdapter()` wraps generic wallets; `createSolanaWalletAdapterBridge()` supports the wallet-adapter signer shape without adding the old adapter dependency chain. |
 | Jito/MEV routing | `createJitoRelayStrategy()` sends base64 transactions to a Jito-style relay first and falls back to RPC on relay failure. |
+| Transaction confirmation | `sendAndConfirmRawTransaction()` submits through the resilient relay/RPC path, polls `getSignatureStatuses`, fails fast on on-chain errors, and supports configurable `processed`/`confirmed`/`finalized` targets. |
 | Observability | `createOpenTelemetryMetricsSink()` records RPC request and transaction submission counters/histograms. |
 | Diagnostics CLI | `solana-rpc-doctor` checks RPC health, fee estimates, and optional transaction status, and can emit JSON. |
 | 90%+ test coverage | `npm run coverage` enforces global thresholds and uses network simulation tests. |
@@ -72,6 +74,13 @@ await wallet.sendTransaction(transaction);
 
 const solanaWallet = createSolanaWalletAdapterBridge(existingSolanaWalletAdapter, rpc);
 await solanaWallet.sendTransaction(transaction, undefined, { skipPreflight: true });
+
+const result = await rpc.sendAndConfirmRawTransaction(transaction.serialize(), {
+  commitment: "confirmed",
+  maxPolls: 20,
+  pollDelayMs: 500
+});
+console.log(result.signature, result.confirmed, result.status.confirmationStatus);
 ```
 
 ## Local Failure Simulation Demo
@@ -109,6 +118,8 @@ Transaction submission uses:
 3. RPC `sendTransaction` fallback with base64 serialization
 
 Transaction diagnostics use `getSignatureStatuses` through the same resilient endpoint pool, so the CLI can report whether a submitted signature is missing, processed, confirmed, or finalized while still benefiting from failover and request metrics.
+
+For submit flows, `sendAndConfirmRawTransaction()` combines relay-first/RPC-fallback submission with status polling. It treats on-chain transaction errors as hard failures, times out when the requested commitment is not reached, and returns the final status plus poll count for logging and SLO dashboards.
 
 The package pins `@solana/web3.js@2.0.0` to match the bounty wording. npm warns that `@solana/web3.js@2` has moved to `@solana/kit`, so the SDK's public API is transport-oriented and can be adapted to Kit without changing the resilience layer. The wallet bridge uses the same signer shape as Solana wallet adapters without pulling the legacy adapter package into runtime dependencies.
 

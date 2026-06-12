@@ -61,6 +61,15 @@ export type TransactionStatus = {
   err?: unknown;
 };
 
+export type ConfirmationCommitment = "processed" | "confirmed" | "finalized";
+
+export type ConfirmedTransactionResult = {
+  signature: string;
+  status: TransactionStatus;
+  polls: number;
+  confirmed: boolean;
+};
+
 export type RelayStrategy = {
   name: string;
   sendRawTransaction(rawTransaction: Uint8Array): Promise<RelaySendResult>;
@@ -91,6 +100,12 @@ export type RetryPolicy = {
   maxDelayMs: number;
 };
 
+export type ConfirmationPolicy = {
+  commitment: ConfirmationCommitment;
+  maxPolls: number;
+  pollDelayMs: number;
+};
+
 export type ResilientRpcClientOptions = {
   endpoints: RpcEndpointConfig[];
   fetch?: FetchLike;
@@ -98,6 +113,7 @@ export type ResilientRpcClientOptions = {
   relay?: RelayStrategy;
   feeEstimator?: FeeEstimator;
   retry?: Partial<RetryPolicy>;
+  confirmation?: Partial<ConfirmationPolicy>;
   defaultTimeoutMs?: number;
 };
 

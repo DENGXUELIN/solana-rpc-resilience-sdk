@@ -1,6 +1,9 @@
 import { EndpointPool } from "./endpointPool.js";
 import { StaticFeeEstimator } from "./fee.js";
 import type {
+  ConfirmedTransactionResult,
+  ConfirmationCommitment,
+  ConfirmationPolicy,
   EndpointSnapshot,
   FeeEstimate,
   ResilientRpcClientOptions,
@@ -16,10 +19,17 @@ const DEFAULT_RETRY: RetryPolicy = {
   maxDelayMs: 500
 };
 
+const DEFAULT_CONFIRMATION: ConfirmationPolicy = {
+  commitment: "confirmed",
+  maxPolls: 12,
+  pollDelayMs: 500
+};
+
 export class ResilientRpcClient {
   private readonly pool: EndpointPool;
   private readonly fetchImpl: NonNullable<ResilientRpcClientOptions["fetch"]>;
   private readonly retry: RetryPolicy;
+  private readonly confirmation: ConfirmationPolicy;
   private readonly metrics: ResilientRpcClientOptions["metrics"];
   private readonly relay: ResilientRpcClientOptions["relay"];
   private readonly feeEstimator: NonNullable<ResilientRpcClientOptions["feeEstimator"]>;
@@ -29,6 +39,7 @@ export class ResilientRpcClient {
     this.pool = new EndpointPool(options.endpoints, defaultTimeoutMs);
     this.fetchImpl = options.fetch ?? fetch;
     this.retry = { ...DEFAULT_RETRY, ...options.retry };
+    this.confirmation = { ...DEFAULT_CONFIRMATION, ...options.confirmation };
     this.metrics = options.metrics;
     this.relay = options.relay;
     this.feeEstimator = options.feeEstimator ?? new StaticFeeEstimator(1000);
@@ -154,6 +165,22 @@ export class ResilientRpcClient {
     return signature;
   }
 
+  async sendAndConfirmRawTransaction(
+    rawTransaction: Uint8Array,
+    options: Partial<ConfirmationPolicy> = {}
+  ): Promise<ConfirmedTransactionResult> {
+    const policy = { ...this.confirmation, ...options };
+    const signature = await this.sendRawTransaction(rawTransaction);
+    const status = await this.confirmTransaction(signature, policy);
+
+    return {
+      signature,
+      status: stripPolls(status),
+      polls: status.polls,
+      confirmed: isAtLeastCommitment(status.confirmationStatus, policy.commitment)
+    };
+  }
+
   async estimateFee(): Promise<FeeEstimate> {
     return this.feeEstimator.estimateFee();
   }
@@ -194,6 +221,31 @@ export class ResilientRpcClient {
     return transactionStatus;
   }
 
+  async confirmTransaction(
+    signature: string,
+    options: Partial<ConfirmationPolicy> = {}
+  ): Promise<TransactionStatus & { polls: number }> {
+    const policy = { ...this.confirmation, ...options };
+    let latest: TransactionStatus = { signature, status: "missing" };
+
+    for (let poll = 1; poll <= policy.maxPolls; poll += 1) {
+      latest = await this.getTransactionStatus(signature);
+      if (latest.err) {
+        throw new Error(`Transaction ${signature} failed: ${JSON.stringify(latest.err)}`);
+      }
+      if (isAtLeastCommitment(latest.confirmationStatus, policy.commitment)) {
+        return { ...latest, polls: poll };
+      }
+      if (poll < policy.maxPolls) {
+        await sleep(policy.pollDelayMs);
+      }
+    }
+
+    throw new Error(
+      `Transaction ${signature} did not reach ${policy.commitment} after ${policy.maxPolls} polls; latest status: ${latest.confirmationStatus ?? latest.status}`
+    );
+  }
+
   snapshots(): EndpointSnapshot[] {
     return this.pool.snapshots();
   }
@@ -215,6 +267,24 @@ export class ResilientRpcClient {
 
 function backoff(attempt: number, retry: RetryPolicy): number {
   return Math.min(retry.maxDelayMs, retry.baseDelayMs * 2 ** attempt);
+}
+
+function isAtLeastCommitment(
+  actual: ConfirmationCommitment | undefined,
+  target: ConfirmationCommitment
+): boolean {
+  if (!actual) return false;
+  const order: Record<ConfirmationCommitment, number> = {
+    processed: 0,
+    confirmed: 1,
+    finalized: 2
+  };
+  return order[actual] >= order[target];
+}
+
+function stripPolls(status: TransactionStatus & { polls: number }): TransactionStatus {
+  const { polls: _polls, ...transactionStatus } = status;
+  return transactionStatus;
 }
 
 function sleep(ms: number): Promise<void> {

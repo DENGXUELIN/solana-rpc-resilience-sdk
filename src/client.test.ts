@@ -251,6 +251,124 @@ describe("ResilientRpcClient", () => {
     });
   });
 
+  it("sends and confirms a transaction after polling status", async () => {
+    const signature = "5JconfirmedSignature";
+    let statusPolls = 0;
+    const fetchImpl: FetchLike = vi.fn(async (_input, init) => {
+      const body = JSON.parse(String(init?.body)) as { method: string };
+      if (body.method === "sendTransaction") {
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: signature }));
+      }
+
+      statusPolls += 1;
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: statusPolls,
+          result: {
+            value: [
+              statusPolls === 1
+                ? null
+                : {
+                    confirmationStatus: statusPolls === 2 ? "processed" : "confirmed",
+                    confirmations: statusPolls === 2 ? 2 : 1,
+                    err: null,
+                    slot: 9000 + statusPolls
+                  }
+            ]
+          }
+        })
+      );
+    });
+    const client = new ResilientRpcClient({
+      endpoints: [{ url: "https://rpc.example" }],
+      fetch: fetchImpl,
+      retry: { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 1 },
+      confirmation: { maxPolls: 4, pollDelayMs: 1 }
+    });
+
+    await expect(
+      client.sendAndConfirmRawTransaction(new Uint8Array([13, 14, 15]))
+    ).resolves.toEqual({
+      signature,
+      confirmed: true,
+      polls: 3,
+      status: {
+        signature,
+        status: "found",
+        confirmationStatus: "confirmed",
+        confirmations: 1,
+        err: null,
+        slot: 9003
+      }
+    });
+  });
+
+  it("times out when a transaction never reaches the target commitment", async () => {
+    const signature = "5JslowSignature";
+    const fetchImpl: FetchLike = vi.fn(async (_input, init) => {
+      const body = JSON.parse(String(init?.body)) as { method: string };
+      if (body.method === "sendTransaction") {
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: signature }));
+      }
+
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 2,
+          result: {
+            value: [
+              {
+                confirmationStatus: "processed",
+                confirmations: 2,
+                err: null,
+                slot: 50
+              }
+            ]
+          }
+        })
+      );
+    });
+    const client = new ResilientRpcClient({
+      endpoints: [{ url: "https://rpc.example" }],
+      fetch: fetchImpl,
+      retry: { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 1 },
+      confirmation: { maxPolls: 2, pollDelayMs: 1 }
+    });
+
+    await expect(
+      client.sendAndConfirmRawTransaction(new Uint8Array([16, 17, 18]), {
+        commitment: "confirmed"
+      })
+    ).rejects.toThrow("did not reach confirmed after 2 polls");
+  });
+
+  it("fails fast when transaction status contains an on-chain error", async () => {
+    const signature = "5JfailedSignature";
+    const client = new ResilientRpcClient({
+      endpoints: [{ url: "https://rpc.example" }],
+      fetch: createSimulatedFetch({
+        "https://rpc.example": {
+          result: {
+            value: [
+              {
+                confirmationStatus: "confirmed",
+                err: { InstructionError: [0, "Custom"] },
+                slot: 222
+              }
+            ]
+          }
+        }
+      }),
+      retry: { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 1 },
+      confirmation: { maxPolls: 1, pollDelayMs: 1 }
+    });
+
+    await expect(client.confirmTransaction(signature)).rejects.toThrow(
+      "Transaction 5JfailedSignature failed"
+    );
+  });
+
   it("records request timeouts", async () => {
     const metrics = new InMemoryMetricsSink();
     const client = new ResilientRpcClient({

@@ -20,5 +20,8 @@ export type {
   RpcMetricsSink,
   SerializableTransaction,
   TransactionStatus,
+  ConfirmedTransactionResult,
+  ConfirmationCommitment,
+  ConfirmationPolicy,
   WalletLike
 } from "./types.js";
