@@ -20,6 +20,7 @@ What is included:
 - Generic wallet wrapper plus wallet-adapter-compatible signer bridge exposing resilient sendTransaction while preserving the existing wallet shape.
 - Diagnostics CLI: solana-rpc-doctor for RPC health, fee estimates, and optional transaction status lookup.
 - Local network simulation helpers covering endpoint failure, latency, and rate limiting.
+- Offline chaos benchmark that self-checks RPC 500 recovery, RPC 429 handling, relay fallback, relay success, and confirmation polling without touching public Solana infrastructure.
 - GitHub Actions CI for build, tests, and coverage.
 
 Verification:
@@ -27,12 +28,14 @@ Verification:
 - npm run build
 - npm test
 - npm run coverage
+- npm run chaos
 
 Current local verification:
 - 5 test files
 - 24 tests
 - Coverage above the 90% requirement for statements, functions, and lines; branch coverage meets the configured 85% threshold and is reported separately.
 - Latest local coverage: statements 96.58%, branches 87.61%, functions 96.07%, lines 97.87%.
+- `npm run chaos` passes an offline deterministic scenario: primary RPC 500, backup RPC 429, archive RPC recovery, relay-first failure with RPC fallback, second relay success, and `confirmed` transaction polling.
 
 Notes:
 - The bounty asks for web3.js v2. npm currently warns that @solana/web3.js@2 has moved to @solana/kit, so the SDK keeps a transport-oriented interface and includes a v2 compatibility test rather than depending on unstable high-level wallet APIs.

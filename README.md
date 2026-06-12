@@ -39,14 +39,16 @@ npm install
 npm run build
 npm test
 npm run coverage
+npm run chaos
 ```
 
 Latest local verification:
 
 ```text
 npm run build   # passed
-npm test        # 5 files, 21 tests passed
+npm test        # 5 files, 24 tests passed
 npm run coverage
+npm run chaos   # offline deterministic failover benchmark passed
 ```
 
 ## Example
@@ -90,6 +92,14 @@ npm run demo
 ```
 
 The demo uses simulated endpoints. It forces the primary RPC to fail first, routes the request to a backup, makes the first relay submission fail, and then shows the RPC fallback signature plus endpoint metrics.
+
+## Offline Chaos Benchmark
+
+```bash
+npm run chaos
+```
+
+The benchmark is deterministic and does not call Solana mainnet, devnet, public RPCs, or any relay. It simulates a primary RPC HTTP 500, backup RPC HTTP 429, archive RPC recovery, relay-first failure with RPC fallback, a second relay success, and confirmation polling to `confirmed`. The script self-checks those invariants and exits non-zero if failover, rate-limit handling, relay fallback, or confirmation behavior regress.
 
 ## Diagnostics CLI
 

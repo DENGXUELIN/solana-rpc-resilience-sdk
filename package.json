@@ -16,6 +16,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "demo": "npm run build && node examples/local-failover-demo.mjs",
+    "chaos": "npm run build && node examples/chaos-benchmark.mjs",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "lint": "tsc -p tsconfig.json --noEmit"
