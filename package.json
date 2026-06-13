@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "description": "A Solana RPC and transaction reliability SDK prototype for the Superteam Earn RPC reliability bounty.",
   "type": "module",
-  "private": true,
   "bin": {
     "solana-rpc-doctor": "./dist/cli/doctor.js"
   },

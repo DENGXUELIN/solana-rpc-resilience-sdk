@@ -1,6 +1,6 @@
 # Solana RPC Resilience SDK
 
-Local prototype for the Superteam Earn bounty: **Build SDK that improves RPC and transaction reliability for Solana dApps**.
+Submission package for the Superteam Earn bounty: **Build SDK that improves RPC and transaction reliability for Solana dApps**.
 
 The SDK focuses on the bounty's required surface:
 
@@ -18,7 +18,7 @@ The SDK focuses on the bounty's required surface:
 
 | Requirement | Implementation |
 |---|---|
-| Public GitHub repo with source code | This local repository is ready to publish after user confirmation. |
+| Public GitHub repo with source code | Public repository: `https://github.com/DENGXUELIN/solana-rpc-resilience-sdk`. |
 | `web3.js v2.0` compatibility verified with tests | `src/web3v2Compatibility.test.ts` imports `@solana/web3.js@2.0.0` and verifies transport-style RPC calls with v2 address helpers. |
 | Wallet adapter integration | `createResilientWalletAdapter()` wraps generic wallets; `createSolanaWalletAdapterBridge()` supports the wallet-adapter signer shape without adding the old adapter dependency chain. |
 | Jito/MEV routing | `createJitoRelayStrategy()` sends base64 transactions to a Jito-style relay first and falls back to RPC on relay failure. |
